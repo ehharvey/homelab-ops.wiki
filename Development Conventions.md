@@ -62,6 +62,18 @@ Established by `internal/config` (the `Network`/`Instance` parser):
 - **Unknown or missing `kind:` is always an error** — there's no silent skip of unrecognized documents.
 - Diagnostic-only CLI subcommands are an acceptable judgment call even before a real consumer exists: `bootstrap parse-config --file <path>` only prints a summary of what was parsed (no seed rendering yet), added specifically to satisfy a "done when the CLI can read X" criterion without building a half-finished renderer to justify the command's existence.
 
+## Vendoring upstream IncusOS seed structs (issue #3)
+
+Established by `internal/seed` (the install/network/applications seed renderer) and `internal/incusos` (vendored upstream types):
+
+- **`lxc/incus-os` is checked out as a sparse git submodule at `third_party/incus-os`**, pinned to a specific commit, sparse-checked-out to just `incus-osd/api` (root files like `COPYING` come along for free under cone-mode sparse-checkout). This is the explicit, git-tracked pointer to which upstream commit our seed format matches — bump it via `git -C third_party/incus-os checkout <new-sha>` + `git add third_party/incus-os`.
+- **`scripts/vendor-incusos.sh` (`make vendor-incusos`) copies the small set of files we actually need from the submodule into `internal/incusos/`**, stamping each with the submodule's current commit SHA and an Apache-2.0 attribution header. This is the layer our Go code actually imports — the submodule by itself is just a reference checkout, not something `go build` touches. The only hand-edit the script makes is rewriting `seed/network.go`'s import path from `github.com/lxc/incus-os/incus-osd/api` to our local vendored path; every other file is byte-for-byte upstream.
+- **Why vendor instead of `go get`-ing `github.com/lxc/incus-os/incus-osd/api/seed` directly:** the `incus-osd` module's `go.mod` pulls in `tailscale.com`, the full `incus/v7` tree, FuturFusion's modules, etc. (~30 direct deps) for module-graph resolution, even though the seed/network structs themselves only import Go stdlib. Same "small, stable dependency" judgment call as the cert-generation precedent above — copy the small self-contained piece rather than import the module it happens to live in.
+- **Why vendor instead of hand-authoring our own equivalent structs:** there's no canonical example `install.yaml`/`network.yaml` in upstream's docs to check our format against (confirmed against `doc/reference/seed.md`) — the structs *are* the reference format. Using the real upstream types means our rendered YAML matches by construction instead of by careful transcription.
+- `internal/seed.Render` is where single-instance/single-network cardinality enforcement lives (disk/NIC must be `"single"`, exactly one matching `Network` per `Instance`) — consistent with the note in the YAML-parsing section above that `config.Parse` itself stays cardinality-agnostic and this is deferred to whatever consumes `Config` next.
+
+**Follow-up TODO (not yet done):** `internal/cert` predates this vendoring approach and currently hand-replicates Incus's cert shape via stdlib `crypto/x509` rather than vendoring Incus's own cert-generation source. Worth revisiting whether the same "vendor a small, license-permissive, self-contained file" reasoning should apply there too.
+
 ## Linting & CI
 
 - `golangci-lint` config lives in `.golangci.yml` at the repo root. Start from `default: standard` and add linters deliberately rather than maximal strictness — e.g. `gosec` is non-negotiable for any package handling key material, but noisy style linters (`cyclop`, `dupl`, `funlen`, `wsl`, etc.) are left off a young codebase to avoid PR friction.
