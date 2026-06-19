@@ -56,8 +56,8 @@ Established by the bootstrap CLI (`internal/cert`, `cmd/bootstrap`):
 
 - `golangci-lint` config lives in `.golangci.yml` at the repo root. Start from `default: standard` and add linters deliberately rather than maximal strictness — e.g. `gosec` is non-negotiable for any package handling key material, but noisy style linters (`cyclop`, `dupl`, `funlen`, `wsl`, etc.) are left off a young codebase to avoid PR friction.
 - `Makefile` targets: `build`, `test` (`-race -cover`), `lint`, `fmt`, `tidy`, `clean`. Plain Make — no justfile/task-runner, since Make is already in the devcontainer base image.
-- CI (`.github/workflows/ci.yml`) runs two parallel jobs on push/PR to `main`: `build-test` (`go build` + `go test`) and `lint` (`golangci-lint-action`). Pin `golangci-lint-action` below `@v9` — `v9` requires the node24 runtime; `v8` is the safe pin against `golangci-lint >= v2.1.0`.
-- `golangci-lint` isn't preinstalled in the devcontainer; install it locally with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@<version>` (matching the version pinned in CI) before running `make lint`.
+- CI (`.github/workflows/ci.yml`) runs two parallel jobs on push/PR to `main`: `build-test` (`go build` + `go test`) and `lint` (`golangci-lint-action`).
+- `make lint` runs `golangci-lint` via the official `golangci/golangci-lint` Docker image (pinned to a specific tag in the `Makefile`'s `LINT_IMAGE` var) rather than a locally installed binary — no toolchain setup needed beyond Docker, and the version is pinned in one place instead of relying on whatever happens to be on a contributor's `$PATH`.
 
 ## Generated artifacts never get committed
 
