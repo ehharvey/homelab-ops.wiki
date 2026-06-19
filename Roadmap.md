@@ -6,8 +6,8 @@ Phased build order derived from `Architecture.md`. Each phase should produce som
 
 Goal: get one IncusOS machine up and trusted, with nothing else running yet.
 
-- [x] Dev environment: DONE; see #7
-- [x] Offline self-signed cert/key generation: DONE; see #8
+- [x] Dev environment: DONE; see #6
+- [x] Offline self-signed cert/key generation: DONE; see #1
 - [x] Minimal `Instance`/`Network` YAML parsing: DONE; see #2
 - [ ] Seed renderer: `install.yaml` (disk target + TPM/Secure Boot flags) + `network.yaml` (static IP or DHCP) + `applications.yaml` (`incus` only)
 - [ ] Shell out to `flasher-tool` to produce a `.img`
@@ -55,3 +55,4 @@ Tracked here so they don't get lost, not because they're scheduled:
 - Commit-hash-per-node tracking
 - Phone-home / hardware-manifest reporting over Tailscale
 - Migrating the web app's own runtime off the dev k8s cluster and into the IncusOS fleet
+- Standardized schema output for the fleet-definition format and/or the future web app API: JSON Schema generated from `internal/config`'s structs (editor autocomplete, CI validation of fleet YAML) and/or OpenAPI for the web app's REST API once Phase 1+ has handlers to annotate. No GraphQL — the app's scope is simple CRUD-ish config management, not query-heavy enough to justify a schema-first GraphQL layer.
