@@ -6,6 +6,7 @@ Phased build order derived from `Architecture.md`. Each phase should produce som
 
 Goal: get one IncusOS machine up and trusted, with nothing else running yet.
 
+- [x] Dev environment: DONE; see #7
 - [ ] Offline self-signed cert/key generation
 - [ ] Minimal `Instance`/`Network` YAML parsing (just enough for one node)
 - [ ] Seed renderer: `install.yaml` (disk target + TPM/Secure Boot flags) + `network.yaml` (static IP or DHCP) + `applications.yaml` (`incus` only)
