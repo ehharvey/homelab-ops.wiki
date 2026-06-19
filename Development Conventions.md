@@ -52,6 +52,16 @@ Established by the bootstrap CLI (`internal/cert`, `cmd/bootstrap`):
 
 **Prefer stdlib over vendoring a big dependency for a small piece of logic.** When the bootstrap CLI needed self-signed cert generation, Incus itself exports the exact same logic (`github.com/lxc/incus/v7/shared/tls.GenerateMemCert`) — but importing it would pull in that module's full daemon dependency tree (~1000 lines of unrelated `go.sum`, including things like AWS SDK and dqlite) for one ~40-line helper. We replicated Incus's cert shape (ECDSA P-384, 10-year validity, `ExtKeyUsageClientAuth`) using only `crypto/x509` instead. Default to this judgment call: copy a small, stable algorithm rather than import a large module for it, especially when the upstream package isn't designed as a stable public API (Incus's own module has already bumped v6→v7).
 
+## YAML fleet-definition parsing (issue #2)
+
+Established by `internal/config` (the `Network`/`Instance` parser):
+
+- **Library: `gopkg.in/yaml.v3`, not `sigs.k8s.io/yaml`.** Same "small, stable dependency" judgment call as the cert library decision above — `yaml.v3` is native-YAML-tag-based and has no transitive deps beyond its own test-only `gopkg.in/check.v1`, vs. `sigs.k8s.io/yaml`'s JSON-tag-based round-trip approach and larger k8s-adjacent dependency surface, for a feature that doesn't need any other k8s tooling.
+- **Discriminated multi-doc decode pattern:** decode each YAML document into a `yaml.Node` first, peek its `kind:` field via a tiny one-field `discriminator` struct, then call `node.Decode(...)` a second time into the matched concrete type (`Network` or `Instance`). This is the standard way to do k8s-style polymorphic decoding with `yaml.v3` — a single `Decode` call can't pick its target type before seeing the data. Reuse this pattern rather than reinventing it when the web app's config-sync module (Roadmap Phase 1) parses the same multi-doc format.
+- **No cardinality enforcement at the parse layer.** `config.Parse` collects every `Network`/`Instance` document it finds into slices — zero, one, or many of each — without erroring on count. The bootstrap CLI's *effective* single-node behavior in v1 comes from the fleet YAML files we hand-author only containing one of each, not from a parser-level restriction. This keeps the parser reusable as-is once the web app needs to handle a whole fleet's worth of documents, instead of needing to relax a v1-era restriction later.
+- **Unknown or missing `kind:` is always an error** — there's no silent skip of unrecognized documents.
+- Diagnostic-only CLI subcommands are an acceptable judgment call even before a real consumer exists: `bootstrap parse-config --file <path>` only prints a summary of what was parsed (no seed rendering yet), added specifically to satisfy a "done when the CLI can read X" criterion without building a half-finished renderer to justify the command's existence.
+
 ## Linting & CI
 
 - `golangci-lint` config lives in `.golangci.yml` at the repo root. Start from `default: standard` and add linters deliberately rather than maximal strictness — e.g. `gosec` is non-negotiable for any package handling key material, but noisy style linters (`cyclop`, `dupl`, `funlen`, `wsl`, etc.) are left off a young codebase to avoid PR friction.
