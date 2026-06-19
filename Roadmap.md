@@ -8,7 +8,7 @@ Goal: get one IncusOS machine up and trusted, with nothing else running yet.
 
 - [x] Dev environment: DONE; see #7
 - [x] Offline self-signed cert/key generation: DONE; see #8
-- [ ] Minimal `Instance`/`Network` YAML parsing (just enough for one node)
+- [x] Minimal `Instance`/`Network` YAML parsing: DONE; see #2
 - [ ] Seed renderer: `install.yaml` (disk target + TPM/Secure Boot flags) + `network.yaml` (static IP or DHCP) + `applications.yaml` (`incus` only)
 - [ ] Shell out to `flasher-tool` to produce a `.img`
 - [ ] Manually flash + install; confirm Incus is reachable and trusts the generated cert
