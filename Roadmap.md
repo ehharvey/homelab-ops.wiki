@@ -10,8 +10,8 @@ Goal: get one IncusOS machine up and trusted, with nothing else running yet.
 - [x] Offline self-signed cert/key generation: DONE; see #1
 - [x] Minimal `Instance`/`Network` YAML parsing: DONE; see #2
 - [x] Seed renderer: `install.yaml` (disk target + TPM/Secure Boot flags) + `network.yaml` (static IP or DHCP) + `applications.yaml` (`incus` only): DONE; see #3
-- [ ] Shell out to `flasher-tool` to produce a `.img`
-- [ ] Manually flash + install; confirm Incus is reachable and trusts the generated cert
+- [x] Shell out to `flasher-tool` to produce a `.img`: DONE; see #4
+- [x] Manually flash + install; confirm Incus is reachable and trusts the generated cert: DONE; see #5
 
 **Done when:** node #0 is running IncusOS + Incus, reachable, and the bootstrap cert authenticates against it.
 

@@ -17,7 +17,7 @@ So for v1, this app talks to IncusOS nodes directly: it builds install seeds its
 A standalone command, not part of the always-on web app — it has to work before the app exists anywhere.
 
 - Generates a self-signed cert/key pair offline (no network dependency)
-- Reads one `Instance`/`Network` definition (see Data model) and renders an IncusOS seed bundle: `install.yaml` (disk target, TPM/Secure Boot flags), `network.yaml` (static IP or DHCP), `applications.yaml` (`incus` only — no `operations-center` for v1)
+- Reads one `Instance`/`Network` definition (see Data model) and renders an IncusOS seed bundle: `install.yaml` (disk target, TPM/Secure Boot flags), `network.yaml` (static IP or DHCP, plus a default route — required once an instance has a static IP, or the node can't reach anything off-subnet), `applications.yaml` (`incus` only — no `operations-center` for v1), `incus.yaml` (preseeds the generated client cert as a trusted Incus client cert, so Incus trusts it on first boot — see #5)
 - Invokes `flasher-tool` to bake the seed into a `.img`
 - Leaves the cert/key on local disk — this becomes the credential the web app adopts later to talk to this node's Incus API
 
@@ -32,8 +32,8 @@ Modules:
 - **Config sync** — pulls one GitHub repo (public, per environment) on a poll/manual trigger, parses the k8s-style multi-doc YAML, diffs against last-known state, and **warns only** — no auto-apply, no rollback logic in v1.
 - **Instance/network store** — holds the parsed `Instance` and `Network` objects (in-memory or a simple local DB; not yet specified — flag for the roadmap).
 - **IPAM** — tracks `Network` definitions (CIDR + DHCP exclusion ranges), assigns static IPv4s to instances, basic duplicate detection. App is the sole source of truth; no DHCP/DNS write-back in v1.
-- **Seed/installer generation** — same seed-rendering logic as the bootstrap CLI, generalized to any instance: builds `install.yaml`/`network.yaml`/`applications.yaml`, calls `flasher-tool`, and either serves the resulting `.img` for download or flashes it directly — whichever is easiest to implement first.
-- **Cert issuance** — self-signed cert per node, for direct Incus client authentication (not Operations Center auth — that question is shelved with the OC-wrapping decision). Storage/rotation/revocation explicitly deferred.
+- **Seed/installer generation** — same seed-rendering logic as the bootstrap CLI, generalized to any instance: builds `install.yaml`/`network.yaml`/`applications.yaml`/`incus.yaml`, calls `flasher-tool`, and either serves the resulting `.img` for download or flashes it directly — whichever is easiest to implement first.
+- **Cert issuance** — self-signed cert per node, for direct Incus client authentication (not Operations Center auth — that question is shelved with the OC-wrapping decision), preseeded into the node's `incus.yaml` so Incus trusts it before first boot. Storage/rotation/revocation explicitly deferred.
 - **Tailscale config** — takes an operator-supplied authkey and writes it into the node's seed for IncusOS's built-in [Tailscale service](https://linuxcontainers.org/incus-os/docs/main/reference/services/tailscale/). No per-node enrollment flow yet.
 - **Logging config** — provisions an Alloy instance under Incus and points the node's remote syslog at it; Alloy forwards to Grafana Cloud. Tailscale-reachable Grafana endpoint is TBD later.
 
