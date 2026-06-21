@@ -2,9 +2,13 @@
 
 Working conventions established while building the bootstrap CLI (issue #1). Not architecture — see `Architecture.md`/`Roadmap.md` for that — this page is about *how* we work: branching, PRs, Go project layout, and tooling.
 
-## Docs live in the wiki, not in-repo
+## Docs live in-repo, synced to the wiki
 
-Design docs (`Architecture.md`, `Roadmap.md`, `Open Questions.md`, `Rough Notes.md`) live in this wiki, not under `docs/` in the main repo — that was tried initially and deliberately removed. The devcontainer clones this wiki to a sibling `../wiki` directory automatically (`.devcontainer/scripts/0-clone-wiki.sh`), so it's available locally without extra setup. Code-level docs (READMEs, package comments) stay in the main repo as usual.
+Design docs (`Architecture.md`, `Roadmap.md`, `Open Questions.md`) live under `docs/` in this repo — that is now the canonical source. This reverses an earlier decision to keep them in the GitHub wiki instead: the wiki repo is a separate clone with no PR review, so doc changes bypassed the normal review flow that code changes go through, and keeping a second working tree (`../wiki`, auto-cloned by the devcontainer) in sync by hand was friction for no real benefit. Docs now get the same PR review as code, in the same checkout, with no separate clone required.
+
+A GitHub Action (`.github/workflows/sync-wiki.yml`) pushes `docs/*.md` to the wiki repo automatically on every push to `main` that touches `docs/**`. The wiki is a **read-only mirror** — never edit pages there directly; any hand-edit will be silently overwritten (or just diverge unnoticed) on the next sync, since the sync only pushes from `docs/` and never pulls wiki changes back. To change doc content, edit `docs/` and open a PR like normal.
+
+Code-level docs (READMEs, package comments) stay in the main repo as usual — that part hasn't changed.
 
 ## Branching & issues
 
@@ -33,7 +37,7 @@ Keep the "why" in the PR description, not in code comments — code comments sho
 
 ## Roadmap checklist convention
 
-When a `Roadmap.md` checklist item is completed, check it off in the same commit/PR style as the work itself (separate wiki commit, not bundled into the code PR) and annotate which issue closed it:
+When a `Roadmap.md` checklist item is completed, check it off in its own commit (not bundled into the code commit it's documenting) and annotate which issue closed it:
 
 ```markdown
 - [x] Offline self-signed cert/key generation: DONE; see #1
